@@ -33,11 +33,21 @@ jobs:
           mkdir -p "$HOME/.workbuddy"
           python3 -c 'import json,os,sys; json.dump({"v":1,"rt":sys.argv[1],"source":"github_actions"}, open(os.path.expanduser("~/.workbuddy/checkin-rt.json"),"w"))' "$WORKBUDDY_RT"
 
+      - name: 修复国内域名解析（海外 runner 无法解析 CDN 域名）
+        run: |
+          echo "113.108.215.157 www.codebuddy.cn" | sudo tee -a /etc/hosts
+          echo "119.147.114.214 www.codebuddy.cn" | sudo tee -a /etc/hosts
+
       - name: 执行签到与中文播报
         env:
           HTTP_PROXY: ''
           HTTPS_PROXY: ''
-        run: python3 buddy_station.py checkin --channel rt --no-toast --no-push
+        run: |
+          for i in 1 2 3; do
+            python3 buddy_station.py checkin --channel rt --no-toast --no-push && exit 0
+            echo "第 $i 次尝试失败，10 秒后重试..." && sleep 10
+          done
+          exit 1
 
       - name: 保活提交
         run: |
