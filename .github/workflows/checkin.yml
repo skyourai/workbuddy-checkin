@@ -1,0 +1,51 @@
+name: WorkBuddy 每日签到
+
+on:
+  schedule:
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  checkin:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出脚本
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: 准备 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 写入长效令牌
+        env:
+          WORKBUDDY_RT: ${{ secrets.WORKBUDDY_RT }}
+        run: |
+          if [ -z "$WORKBUDDY_RT" ]; then
+            echo "::error::未配置密钥 WORKBUDDY_RT"
+            exit 1
+          fi
+          mkdir -p "$HOME/.workbuddy"
+          python3 -c 'import json,os,sys; json.dump({"v":1,"rt":sys.argv[1],"source":"github_actions"}, open(os.path.expanduser("~/.workbuddy/checkin-rt.json"),"w"))' "$WORKBUDDY_RT"
+
+      - name: 执行签到与中文播报
+        env:
+          http_proxy: ''
+          https_proxy: ''
+          HTTP_PROXY: ''
+          HTTPS_PROXY: ''
+        run: python3 buddy_station.py checkin --channel rt --no-toast --no-push
+
+      - name: 保活提交
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          echo "last run: $(date -u +%Y-%m-%dT%H:%M:%SZ)" > .keepalive
+          git add .keepalive
+          git diff --cached --quiet || git commit -m "chore: keepalive $(date -u +%Y-%m-%d)"
+          git push
