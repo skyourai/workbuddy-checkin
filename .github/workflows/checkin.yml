@@ -35,8 +35,6 @@ jobs:
 
       - name: 执行签到与中文播报
         env:
-          http_proxy: ''
-          https_proxy: ''
           HTTP_PROXY: ''
           HTTPS_PROXY: ''
         run: python3 buddy_station.py checkin --channel rt --no-toast --no-push
