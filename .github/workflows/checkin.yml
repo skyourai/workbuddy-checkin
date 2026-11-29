@@ -2,6 +2,7 @@ name: WorkBuddy 每日签到
 
 on:
   schedule:
+    # GitHub Actions 用 UTC；北京时间 09:00 = UTC 01:00
     - cron: '0 1 * * *'
   workflow_dispatch:
 
@@ -32,6 +33,11 @@ jobs:
           fi
           mkdir -p "$HOME/.workbuddy"
           python3 -c 'import json,os,sys; json.dump({"v":1,"rt":sys.argv[1],"source":"github_actions"}, open(os.path.expanduser("~/.workbuddy/checkin-rt.json"),"w"))' "$WORKBUDDY_RT"
+
+      - name: 修复通道C域名拼接bug（去掉重复的 https:// 前缀）
+        run: |
+          sed -i 's|return (at, "https://www.codebuddy.cn", None)|return (at, "www.codebuddy.cn", None)|' buddy_station.py
+          grep -n 'return (at, "www.codebuddy.cn"' buddy_station.py
 
       - name: 修复国内域名解析（海外 runner 无法解析 CDN 域名）
         run: |
